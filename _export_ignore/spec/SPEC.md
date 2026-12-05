@@ -143,11 +143,52 @@ A release `vX` is valid when:
   this spec's `spec/`. Never exported.
 - Docs written in `<export-ignore>/doc/` ship as `.doc/`, which Godot never imports.
 
-## 7. Versions
+## 7. Versions (`fixtures/versions.json`)
 
-A leading `v` is ignored. Dot-separated parts compare numerically, and a missing part counts as 0.
-Requirement selection is Go-MVS: each repo gets the highest tag any requirement names, and a pick
-on another major line fails (`v0` and `v1` share a line).
+A tag is read as a semver version after normalizing:
+- A leading `v` or `V` is optional. A short core is padded with `.0`: `1.2` is `1.2.0`.
+- A date (`2024-01-02`) is not a version, and neither is anything semver rejects (`1.2.3.4`, `01.2.0`).
+- `-stable`, `-release`, `-final` and `-ga` (case ignored) are stable aliases: `v1.0.2-stable` equals
+  `1.0.2` and is not a prerelease. Any other `-suffix` is a prerelease, ordered below its release by
+  semver precedence. `+build` never counts.
+- Two tags compare only when both are versions.
+
+`@latest` (or no ref) picks from the repo's releases, or from its git tags when it has no releases. A
+release counts as a prerelease when the host flags it or its tag has a prerelease suffix. A stable one beats
+any prerelease; within a kind the highest version wins, a version beats a tag that isn't one, and a tie
+keeps the earlier entry. A `/release` spec on a repo with no releases has no pick.
+
+Requirement selection is Go-MVS on the same compare: each repo gets the highest tag any requirement names,
+and a pick on another major line fails (`v0` and `v1` share a line).
+
+- Implementations: GDScript `GDPackageSpec.Versions`, Go `CompareVersions` / `IsVersion` / `IsPrerelease`
+  / `PickLatest`.
+
+## 8. Install record (`fixtures/manifest.json`)
+
+Installers record what they install in gdaddon's `addon_manifest.yml`, so either tool can update it.
+`gdpackage install` writes to one only when the project already has it.
+
+- **Finding it.** The first `addon_manifest.yml` or `addon_manifest.yaml` in a walk of the project folder:
+  names in sorted order, a folder's contents visited where it sorts, hidden folders included, `.godot`
+  skipped, at most 5 folders deep. Install paths are relative to `project_root:` (relative to the
+  manifest's folder; default that folder).
+- **Entries.** A column-0 `key:` line, then its indented `field: value` lines. An installer matches an
+  entry by the repo id of its `url`. A match keeps its key and every field the install doesn't own;
+  otherwise a new entry keyed by the repo id is appended after a blank line.
+- **Fields an install writes.**
+  - `url`: the download itself. A release upload's download url; a source tag's archive,
+    `https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.zip` or
+    `https://codeberg.org/{owner}/{repo}/archive/{tag}.zip`. Other hosts are not recorded.
+  - `path` (relative to the project root), `version` (the installed cfg's), `tag`.
+  - `name`: the cfg's display name, only when the entry has none.
+  - `is_dependency: true` on a new entry installed as another package's dependency.
+  - `kind` and `commit` lines are removed: an install is neither a checkout nor a commit pin.
+- **Rendering.** `version`, `tag` and `name` are double-quoted (`name` with `\` and `"` escaped); `url` and
+  `path` are bare. A new field goes after the key line with the entry's indent (4 spaces by default).
+  Every other line is left as it was.
+- Implementation: GDScript `GDPackageSpec.Manifest.record`. Errors: `name_taken` (a new entry's key is
+  already used by an entry for another url).
 
 ## Open
 
@@ -155,5 +196,7 @@ Places where the implementations disagree today. Each is settled by adding a fix
 1. **Scalar comments.** Go (ini) drops a `; comment` after a scalar value. GDScript keeps it as part of the value.
 2. **ini extensions.** Go also reads triple-quoted and backtick values and backslash continuations. GDScript doesn't.
 3. **Malformed arrays.** Go fails with the key and line. GDScript reads what it can.
-4. **Valid release.** gdpackage's release verify (compile and boot) and `gdsh-manifest check` each check
+4. **Install record in Go.** Only GDScript implements section 8; gdaddon's own writer is the reference,
+   checked end to end.
+5. **Valid release.** gdpackage's release verify (compile and boot) and `gdsh-manifest check` each check
    their own subset.

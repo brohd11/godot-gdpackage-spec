@@ -1,0 +1,192 @@
+{
+  "spec": "manifest",
+  "cases": [
+    {
+      "name": "a new entry in an empty file",
+      "input": {
+        "text": "",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "text": "github.com/brohd11/godot-namespace:\n    url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n    path: addons/namespace\n    name: \"Namespace\"\n    version: \"0.8.3\"\n    tag: \"v0.8.3\"\n"
+      }
+    },
+    {
+      "name": "a new entry goes after a blank line",
+      "input": {
+        "text": "project_root: \"..\"\n\nTerrain3D:\n  tag: \"v1.0.2-stable\"\n  url: https://github.com/TokisanGames/Terrain3D/releases/download/v1.0.2-stable/Terrain3D_v1.0.2-stable.zip\n  path: addons/terrain_3d\n  version: \"1.0.2\"\n\n\n",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "text": "project_root: \"..\"\n\nTerrain3D:\n  tag: \"v1.0.2-stable\"\n  url: https://github.com/TokisanGames/Terrain3D/releases/download/v1.0.2-stable/Terrain3D_v1.0.2-stable.zip\n  path: addons/terrain_3d\n  version: \"1.0.2\"\n\ngithub.com/brohd11/godot-namespace:\n    url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n    path: addons/namespace\n    name: \"Namespace\"\n    version: \"0.8.3\"\n    tag: \"v0.8.3\"\n"
+      }
+    },
+    {
+      "name": "project_root and other entries stay as they were",
+      "input": {
+        "text": "project_root: \"..\"\n\nTerrain3D:\n  tag: \"v1.0.2-stable\"\n  url: https://github.com/TokisanGames/Terrain3D/releases/download/v1.0.2-stable/Terrain3D_v1.0.2-stable.zip\n  path: addons/terrain_3d\n  version: \"1.0.2\"\n",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "text": "project_root: \"..\"\n\nTerrain3D:\n  tag: \"v1.0.2-stable\"\n  url: https://github.com/TokisanGames/Terrain3D/releases/download/v1.0.2-stable/Terrain3D_v1.0.2-stable.zip\n  path: addons/terrain_3d\n  version: \"1.0.2\"\n\ngithub.com/brohd11/godot-namespace:\n    url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n    path: addons/namespace\n    name: \"Namespace\"\n    version: \"0.8.3\"\n    tag: \"v0.8.3\"\n"
+      }
+    },
+    {
+      "name": "a match under another key: in place, its name and indent kept, kind and commit dropped",
+      "input": {
+        "text": "project_root: \"..\"\n\nNamespace:\n  name: \"My NS\"\n  url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.1/namespace.zip\n  path: addons/namespace\n  version: \"0.8.1\"\n  tag: \"v0.8.1\"\n  lock: true\n  category: \"tools\"\n  kind: clone\n  commit: \"abc123\"\n\nOther:\n  url: https://github.com/o/other.git\n",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "text": "project_root: \"..\"\n\nNamespace:\n  name: \"My NS\"\n  url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n  path: addons/namespace\n  version: \"0.8.3\"\n  tag: \"v0.8.3\"\n  lock: true\n  category: \"tools\"\n\nOther:\n  url: https://github.com/o/other.git\n"
+      }
+    },
+    {
+      "name": "a match by repo id across url forms: missing fields go after the key line",
+      "input": {
+        "text": "NS:\n    url: https://github.com/brohd11/Godot-Namespace.git\n# trailing comment\n",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "text": "NS:\n    path: addons/namespace\n    version: \"0.8.3\"\n    tag: \"v0.8.3\"\n    name: \"Namespace\"\n    url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n# trailing comment\n"
+      }
+    },
+    {
+      "name": "a new dependency entry is marked",
+      "input": {
+        "text": "",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": true
+        }
+      },
+      "expect": {
+        "text": "github.com/brohd11/godot-namespace:\n    url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n    path: addons/namespace\n    name: \"Namespace\"\n    version: \"0.8.3\"\n    tag: \"v0.8.3\"\n    is_dependency: true\n"
+      }
+    },
+    {
+      "name": "an existing entry is never marked a dependency",
+      "input": {
+        "text": "NS:\n    url: https://github.com/brohd11/Godot-Namespace.git\n# trailing comment\n",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": true
+        }
+      },
+      "expect": {
+        "text": "NS:\n    path: addons/namespace\n    version: \"0.8.3\"\n    tag: \"v0.8.3\"\n    name: \"Namespace\"\n    url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n# trailing comment\n"
+      }
+    },
+    {
+      "name": "a new entry's key used by another repo",
+      "input": {
+        "text": "github.com/brohd11/godot-namespace:\n    url: https://github.com/o/other.git\n",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "error": "name_taken"
+      }
+    },
+    {
+      "name": "a name is quoted with escapes",
+      "input": {
+        "text": "",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Say \"hi\" \\ bye",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "text": "github.com/brohd11/godot-namespace:\n    url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n    path: addons/namespace\n    name: \"Say \\\"hi\\\" \\\\ bye\"\n    version: \"0.8.3\"\n    tag: \"v0.8.3\"\n"
+      }
+    },
+    {
+      "name": "a source install with no display name",
+      "input": {
+        "text": "",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-gdpackage-spec/archive/refs/tags/v0.5.0.zip",
+          "path": "addons/_lib/gdpackage/spec",
+          "version": "0.5.0",
+          "tag": "v0.5.0",
+          "name": "",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "text": "github.com/brohd11/godot-gdpackage-spec:\n    url: https://github.com/brohd11/godot-gdpackage-spec/archive/refs/tags/v0.5.0.zip\n    path: addons/_lib/gdpackage/spec\n    version: \"0.5.0\"\n    tag: \"v0.5.0\"\n"
+      }
+    },
+    {
+      "name": "a file without a final newline keeps it that way",
+      "input": {
+        "text": "NS:\n  url: https://github.com/brohd11/godot-namespace.git\n  path: addons/namespace\n  version: \"0.8.1\"\n  tag: \"v0.8.1\"\n  name: \"Namespace\"",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip",
+          "path": "addons/namespace",
+          "version": "0.8.3",
+          "tag": "v0.8.3",
+          "name": "Namespace",
+          "dependency": false
+        }
+      },
+      "expect": {
+        "text": "NS:\n  url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n  path: addons/namespace\n  version: \"0.8.3\"\n  tag: \"v0.8.3\"\n  name: \"Namespace\""
+      }
+    }
+  ]
+}

@@ -1,0 +1,444 @@
+{
+  "spec": "versions",
+  "cases": [
+    {
+      "name": "compare: numeric, not lexical",
+      "input": {
+        "op": "compare",
+        "a": "v1.0.10",
+        "b": "v1.0.9"
+      },
+      "expect": {
+        "order": 1
+      }
+    },
+    {
+      "name": "compare: the v is optional",
+      "input": {
+        "op": "compare",
+        "a": "1.2.0",
+        "b": "v1.2.0"
+      },
+      "expect": {
+        "order": 0
+      }
+    },
+    {
+      "name": "compare: capital V",
+      "input": {
+        "op": "compare",
+        "a": "V1.2.0",
+        "b": "v1.2.0"
+      },
+      "expect": {
+        "order": 0
+      }
+    },
+    {
+      "name": "compare: a short core is padded",
+      "input": {
+        "op": "compare",
+        "a": "1.0",
+        "b": "v1.0.0"
+      },
+      "expect": {
+        "order": 0
+      }
+    },
+    {
+      "name": "compare: a major alone",
+      "input": {
+        "op": "compare",
+        "a": "v2",
+        "b": "v1.9.9"
+      },
+      "expect": {
+        "order": 1
+      }
+    },
+    {
+      "name": "compare: older",
+      "input": {
+        "op": "compare",
+        "a": "v0.9",
+        "b": "v1"
+      },
+      "expect": {
+        "order": -1
+      }
+    },
+    {
+      "name": "compare: a prerelease is below its release",
+      "input": {
+        "op": "compare",
+        "a": "v1.2.0-beta",
+        "b": "1.2.0"
+      },
+      "expect": {
+        "order": -1
+      }
+    },
+    {
+      "name": "compare: a padded core keeps its suffix",
+      "input": {
+        "op": "compare",
+        "a": "1.2-beta",
+        "b": "1.2.0-beta"
+      },
+      "expect": {
+        "order": 0
+      }
+    },
+    {
+      "name": "compare: prerelease ids: numeric compare as numbers",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0-rc.10",
+        "b": "1.0.0-rc.9"
+      },
+      "expect": {
+        "order": 1
+      }
+    },
+    {
+      "name": "compare: prerelease ids: numeric sorts before alphanumeric",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0-1",
+        "b": "1.0.0-alpha"
+      },
+      "expect": {
+        "order": -1
+      }
+    },
+    {
+      "name": "compare: prerelease ids: alphanumeric compare as text",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0-beta",
+        "b": "1.0.0-alpha"
+      },
+      "expect": {
+        "order": 1
+      }
+    },
+    {
+      "name": "compare: prerelease ids: more ids sort higher",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0-alpha.1",
+        "b": "1.0.0-alpha"
+      },
+      "expect": {
+        "order": 1
+      }
+    },
+    {
+      "name": "compare: -stable is the release",
+      "input": {
+        "op": "compare",
+        "a": "v1.0.2-stable",
+        "b": "1.0.2"
+      },
+      "expect": {
+        "order": 0
+      }
+    },
+    {
+      "name": "compare: -release, -final and -ga too",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0-Release",
+        "b": "1.0.0-final"
+      },
+      "expect": {
+        "order": 0
+      }
+    },
+    {
+      "name": "compare: -ga in any case",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0-GA",
+        "b": "1.0.0"
+      },
+      "expect": {
+        "order": 0
+      }
+    },
+    {
+      "name": "compare: an alias with more ids is a prerelease",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0-stable.1",
+        "b": "1.0.0"
+      },
+      "expect": {
+        "order": -1
+      }
+    },
+    {
+      "name": "compare: build metadata never counts",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0+20240102",
+        "b": "1.0.0+other"
+      },
+      "expect": {
+        "order": 0
+      }
+    },
+    {
+      "name": "compare: a date is not a version",
+      "input": {
+        "op": "compare",
+        "a": "2024-01-02",
+        "b": "v1"
+      },
+      "expect": {
+        "order": "incomparable"
+      }
+    },
+    {
+      "name": "compare: four parts are not a version",
+      "input": {
+        "op": "compare",
+        "a": "1.2.3.4",
+        "b": "1.2.3"
+      },
+      "expect": {
+        "order": "incomparable"
+      }
+    },
+    {
+      "name": "compare: a leading zero is not a version",
+      "input": {
+        "op": "compare",
+        "a": "01.2.0",
+        "b": "1.2.0"
+      },
+      "expect": {
+        "order": "incomparable"
+      }
+    },
+    {
+      "name": "compare: a word is not a version",
+      "input": {
+        "op": "compare",
+        "a": "latest",
+        "b": "v1"
+      },
+      "expect": {
+        "order": "incomparable"
+      }
+    },
+    {
+      "name": "compare: a prerelease id with a leading zero",
+      "input": {
+        "op": "compare",
+        "a": "1.0.0-01",
+        "b": "1.0.0"
+      },
+      "expect": {
+        "order": "incomparable"
+      }
+    },
+    {
+      "name": "prerelease: a plain version",
+      "input": {
+        "op": "is_prerelease",
+        "tag": "v1.2.0"
+      },
+      "expect": {
+        "prerelease": false
+      }
+    },
+    {
+      "name": "prerelease: a suffix",
+      "input": {
+        "op": "is_prerelease",
+        "tag": "v1.2.0-rc.1"
+      },
+      "expect": {
+        "prerelease": true
+      }
+    },
+    {
+      "name": "prerelease: a stable alias",
+      "input": {
+        "op": "is_prerelease",
+        "tag": "v1.0.2-stable"
+      },
+      "expect": {
+        "prerelease": false
+      }
+    },
+    {
+      "name": "prerelease: not a version",
+      "input": {
+        "op": "is_prerelease",
+        "tag": "2024-01-02"
+      },
+      "expect": {
+        "prerelease": false
+      }
+    },
+    {
+      "name": "prerelease: build only",
+      "input": {
+        "op": "is_prerelease",
+        "tag": "1.0.0+build"
+      },
+      "expect": {
+        "prerelease": false
+      }
+    },
+    {
+      "name": "latest: the highest stable",
+      "input": {
+        "op": "latest",
+        "releases": [
+          {
+            "tag": "v1.0.0",
+            "prerelease": false
+          },
+          {
+            "tag": "v1.2.0",
+            "prerelease": false
+          },
+          {
+            "tag": "v1.1.0",
+            "prerelease": false
+          }
+        ]
+      },
+      "expect": {
+        "pick": "v1.2.0"
+      }
+    },
+    {
+      "name": "latest: a flagged prerelease loses to a lower stable",
+      "input": {
+        "op": "latest",
+        "releases": [
+          {
+            "tag": "v2.0.0",
+            "prerelease": true
+          },
+          {
+            "tag": "v1.5.0",
+            "prerelease": false
+          }
+        ]
+      },
+      "expect": {
+        "pick": "v1.5.0"
+      }
+    },
+    {
+      "name": "latest: a prerelease tag loses to a lower stable",
+      "input": {
+        "op": "latest",
+        "releases": [
+          {
+            "tag": "v2.0.0-beta",
+            "prerelease": false
+          },
+          {
+            "tag": "v1.5.0",
+            "prerelease": false
+          }
+        ]
+      },
+      "expect": {
+        "pick": "v1.5.0"
+      }
+    },
+    {
+      "name": "latest: an alias is stable",
+      "input": {
+        "op": "latest",
+        "releases": [
+          {
+            "tag": "v1.0.2-stable",
+            "prerelease": false
+          },
+          {
+            "tag": "v1.0.1",
+            "prerelease": false
+          }
+        ]
+      },
+      "expect": {
+        "pick": "v1.0.2-stable"
+      }
+    },
+    {
+      "name": "latest: only prereleases: the highest",
+      "input": {
+        "op": "latest",
+        "releases": [
+          {
+            "tag": "v2.0.0-alpha",
+            "prerelease": false
+          },
+          {
+            "tag": "v2.0.0-beta",
+            "prerelease": false
+          }
+        ]
+      },
+      "expect": {
+        "pick": "v2.0.0-beta"
+      }
+    },
+    {
+      "name": "latest: a version beats a tag that isn't one",
+      "input": {
+        "op": "latest",
+        "releases": [
+          {
+            "tag": "nightly",
+            "prerelease": false
+          },
+          {
+            "tag": "v0.1.0",
+            "prerelease": false
+          }
+        ]
+      },
+      "expect": {
+        "pick": "v0.1.0"
+      }
+    },
+    {
+      "name": "latest: a tie keeps the earlier entry",
+      "input": {
+        "op": "latest",
+        "releases": [
+          {
+            "tag": "1.0",
+            "prerelease": false
+          },
+          {
+            "tag": "v1.0.0",
+            "prerelease": false
+          }
+        ]
+      },
+      "expect": {
+        "pick": "1.0"
+      }
+    },
+    {
+      "name": "latest: no releases",
+      "input": {
+        "op": "latest",
+        "releases": []
+      },
+      "expect": {
+        "pick": "none"
+      }
+    }
+  ]
+}
