@@ -2,9 +2,9 @@
 extends EditorScript
 ## Runs the shared spec fixtures (_export_ignore/spec/fixtures) against this library. go-gdpackage-spec
 ## runs the same files, so a case failing here is a disagreement with the spec, not just a bug.
-## require.json is checked once the require parser moves into this library (spec phase 2).
 
 const PackageCfg = preload("uid://ddo8w07hts45v") #! resolve GDPackageSpec.Cfg
+const RequireSpec = preload("uid://c8ab6cubarjx8") #! resolve GDPackageSpec.Require
 const FIXTURES = "res://addons/_lib/gdpackage/spec/_export_ignore/spec/fixtures"
 const ROOT = "user://gdpackage_spec_fixture_tests"
 
@@ -16,6 +16,7 @@ static func run_tests() -> Dictionary:
 	_failures = []
 	_passed = 0
 	_run_cfg()
+	_run_require()
 	var output:Array[String] = ["spec_fixtures: %d passed, %d failed" % [_passed, _failures.size()]]
 	for failure in _failures:
 		output.append("  FAIL  " + failure)
@@ -45,6 +46,21 @@ static func _run_cfg() -> void:
 			for key in expect:
 				_check("cfg: %s [%s]" % [c.name, key], got.get(key), expect[key])
 	_remove_dir(ProjectSettings.globalize_path(ROOT))
+
+
+static func _run_require() -> void:
+	for c in _cases("require.json"):
+		var r = RequireSpec.parse(c.input.spec, c.input.context == "typed")
+		if c.expect.has("error"):
+			_check("require: " + c.name, "invalid" if r == null else "a spec", c.expect.error)
+			continue
+		if r == null:
+			_check("require: " + c.name, "invalid", "a spec")
+			continue
+		var got = {"host": r.host, "owner": r.owner, "repo": r.repo, "kind": r.kind, "tag": r.tag,
+			"glob": r.glob, "repo_id": r.repo_id()}
+		for key in c.expect:
+			_check("require: %s [%s]" % [c.name, key], got.get(key), c.expect[key])
 
 
 static func _cases(file_name:String) -> Array:

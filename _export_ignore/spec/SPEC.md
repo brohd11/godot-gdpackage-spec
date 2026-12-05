@@ -47,16 +47,20 @@ from the area's list below, never message text.
 `[host/]owner/repo[/source|/release|/clone][@ref[:glob]]`
 
 - The first of three or more segments is a host only when it contains a dot. That keeps
-  `owner/repo/release` apart from `host/owner/repo`. The default host is `github.com`.
+  `owner/repo/release` apart from `host/owner/repo`. The default host is `github.com`. A host may
+  carry a port (`git.example.com:8080`). A `:` anywhere else in the path is invalid.
 - `/source` (or no marker) is the tag's source tree. `/release` is the tag's uploaded release asset,
   for what can't be rebuilt from source. `/clone` is a live checkout at a branch: only a spec typed at
   install time may ask for one (context `typed`), never a cfg `require` (context `declared`).
-- `@ref` is a tag (a branch for `/clone`). `@latest` is reserved: it means the newest non-prerelease,
-  and a clone can't ask for it. No `@ref` pins nothing.
+- `@ref` is a tag (a branch for `/clone`). `@latest`, in any case, is reserved: it means the newest
+  non-prerelease, and a clone can't ask for it. No `@ref` pins nothing.
 - `:glob` picks one `/release` upload by name. It needs both `/release` and a tag, and it can't be
   empty. git forbids `:` in tags, so the split is unambiguous.
 - The legacy prefix `clone:` is read as plain source. Surrounding whitespace is ignored.
-- The **repo id** is `host/owner/repo` in lower case. Dependencies match by it.
+- The **repo id** is `host/owner/repo` in lower case, with a leading `www.` and a trailing `.git`
+  dropped. Dependencies match by it.
+- Implementations: GDScript `GDPackageSpec.Require.parse(spec, typed)`, Go `ParseRequire` /
+  `ParseTypedRequire`.
 - Errors: `invalid`.
 
 ## 3. Release uploads (`fixtures/assets.json`, phase 3)
@@ -102,12 +106,9 @@ Places where the implementations disagree today. Each is settled by adding a fix
 1. **Scalar comments.** Go (ini) drops a `; comment` after a scalar value. GDScript keeps it as part of the value.
 2. **ini extensions.** Go also reads triple-quoted and backtick values and backslash continuations. GDScript doesn't.
 3. **Malformed arrays.** Go fails with the key and line. GDScript reads what it can.
-4. **Require.** gdpackage's `dep_resolver.gd` accepts a glob with an empty tag (`u/r/release@:x.zip`); the
-   fixture says `invalid`. gdaddon allows a port in the host (`host:8080/u/r`), and dep_resolver rejects
-   one unless a tag follows.
-5. **Placement.** There are three rules: gdaddon `resolveInstall` (any zip, asset packs too), gdpackage
+4. **Placement.** There are three rules: gdaddon `resolveInstall` (any zip, asset packs too), gdpackage
    `package_layout.gd` (a port of it that fails on a root cfg without `path`, and keeps only the bundle folder whose
    `url` names the repo), and gdsh-pkg `PackageRoot` (the shallowest cfg, an error on ties).
-6. **Uploads.** Only gdaddon implements section 3. gdsh-pkg's index pins an asset by exact name.
-7. **Valid release.** gdpackage's release verify (compile and boot) and `gdsh-manifest check` each check
+5. **Uploads.** Only gdaddon implements section 3. gdsh-pkg's index pins an asset by exact name.
+6. **Valid release.** gdpackage's release verify (compile and boot) and `gdsh-manifest check` each check
    their own subset.

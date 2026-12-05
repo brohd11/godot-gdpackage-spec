@@ -226,6 +226,70 @@
       }
     },
     {
+      "name": "a host may carry a port",
+      "input": {
+        "spec": "git.example.com:8080/u/r",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "git.example.com:8080",
+        "owner": "u",
+        "repo": "r",
+        "kind": "source",
+        "tag": "",
+        "glob": "",
+        "repo_id": "git.example.com:8080/u/r"
+      }
+    },
+    {
+      "name": "a port with a tag",
+      "input": {
+        "spec": "git.example.com:8080/u/r@v1",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "git.example.com:8080",
+        "owner": "u",
+        "repo": "r",
+        "kind": "source",
+        "tag": "v1",
+        "glob": "",
+        "repo_id": "git.example.com:8080/u/r"
+      }
+    },
+    {
+      "name": "the repo id drops www. and .git",
+      "input": {
+        "spec": "www.example.com/U/R.git@v1",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "www.example.com",
+        "owner": "U",
+        "repo": "R.git",
+        "kind": "source",
+        "tag": "v1",
+        "glob": "",
+        "repo_id": "example.com/u/r"
+      }
+    },
+    {
+      "name": "@latest is reserved in any case",
+      "input": {
+        "spec": "u/r@Latest",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "source",
+        "tag": "Latest",
+        "glob": "",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
       "name": "a declared require can't ask for a clone",
       "input": {
         "spec": "u/r/clone@dev",
@@ -349,6 +413,46 @@
       "name": "empty",
       "input": {
         "spec": "",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "a colon outside the host",
+      "input": {
+        "spec": "u:x/r",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "a colon with no @ and no dotted host",
+      "input": {
+        "spec": "u/r:x.zip",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "a clone can't ask for @LATEST either",
+      "input": {
+        "spec": "u/r/clone@LATEST",
+        "context": "typed"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "an unknown marker",
+      "input": {
+        "spec": "u/r/binary@v1",
         "context": "declared"
       },
       "expect": {
