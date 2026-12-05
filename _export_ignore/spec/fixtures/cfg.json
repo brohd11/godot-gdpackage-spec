@@ -1,0 +1,256 @@
+{
+  "spec": "cfg",
+  "cases": [
+    {
+      "name": "no cfg is not a package",
+      "input": {
+        "files": {
+          "README.md": "# hi\n"
+        }
+      },
+      "expect": {
+        "error": "no_cfg"
+      }
+    },
+    {
+      "name": "plugin.cfg comes first",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\nversion=\"1\"\n",
+          "package.cfg": "[package]\nversion=\"4\"\n",
+          "addon.cfg": "[plugin]\nversion=\"2\"\n",
+          "version.cfg": "[plugin]\nversion=\"3\"\n"
+        }
+      },
+      "expect": {
+        "file": "plugin.cfg",
+        "files": [
+          "plugin.cfg",
+          "package.cfg",
+          "addon.cfg",
+          "version.cfg"
+        ],
+        "version": "1"
+      }
+    },
+    {
+      "name": "package.cfg before the legacy names",
+      "input": {
+        "files": {
+          "package.cfg": "[package]\nversion=\"4\"\n",
+          "version.cfg": "[plugin]\nversion=\"3\"\n"
+        }
+      },
+      "expect": {
+        "file": "package.cfg",
+        "files": [
+          "package.cfg",
+          "version.cfg"
+        ],
+        "version": "4"
+      }
+    },
+    {
+      "name": "addon.cfg before version.cfg",
+      "input": {
+        "files": {
+          "addon.cfg": "[addon]\nversion=\"2\"\n",
+          "version.cfg": "[plugin]\nversion=\"3\"\n"
+        }
+      },
+      "expect": {
+        "file": "addon.cfg",
+        "version": "2"
+      }
+    },
+    {
+      "name": "sections merge key by key, [package] > [addon] > [plugin]",
+      "input": {
+        "files": {
+          "package.cfg": "[plugin]\nname=\"base\"\nversion=\"1.0.0\"\npath=\"addons/p\"\n[addon]\nname=\"legacy\"\nversion=\"2.0.0\"\n[package]\nversion=\"3.0.0\"\n"
+        }
+      },
+      "expect": {
+        "name": "legacy",
+        "version": "3.0.0",
+        "install_path": "addons/p",
+        "install_name": "p"
+      }
+    },
+    {
+      "name": "section order in the file doesn't matter",
+      "input": {
+        "files": {
+          "plugin.cfg": "[addon]\nversion=\"1\"\n[plugin]\nversion=\"2\"\n"
+        }
+      },
+      "expect": {
+        "version": "1"
+      }
+    },
+    {
+      "name": "other sections and keys before any section are ignored",
+      "input": {
+        "files": {
+          "package.cfg": "path=\"addons/top\"\n[package]\nname=\"gdpackage_spec\"\npath=\"addons/_lib/gdpackage/spec\"\nversion=\"0.2.1\"\nrequire=[]\n\n[namespace]\npath=\"\"\nversion=\"9\"\n"
+        }
+      },
+      "expect": {
+        "name": "gdpackage_spec",
+        "version": "0.2.1",
+        "install_path": "addons/_lib/gdpackage/spec",
+        "install_name": "spec",
+        "require": []
+      }
+    },
+    {
+      "name": "a plugin.cfg carrying package keys and a commented multi-line require",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\n\nname=\"Namespace\"\ndescription=\"Generate pseudo namespace files.\"\nversion=\"0.8.0\"\nscript=\"plugin.gd\"\n\npath=\"addons/namespace\"\nurl=\"https://github.com/o/godot-namespace.git\"\nrequire=[\n\"o/util-r@v1\", ; bundled\n\"o/dialogs@v2\",\n]\n"
+        }
+      },
+      "expect": {
+        "file": "plugin.cfg",
+        "name": "Namespace",
+        "version": "0.8.0",
+        "url": "https://github.com/o/godot-namespace.git",
+        "install_path": "addons/namespace",
+        "install_name": "namespace",
+        "require": [
+          "o/util-r@v1",
+          "o/dialogs@v2"
+        ]
+      }
+    },
+    {
+      "name": "dir= wins over path=, trailing slash ignored for the name",
+      "input": {
+        "files": {
+          "package.cfg": "[package]\npath=\"addons/a\"\ndir=\"addons/b/\"\n"
+        }
+      },
+      "expect": {
+        "install_path": "addons/b/",
+        "install_name": "b"
+      }
+    },
+    {
+      "name": "an empty dir= falls back to path=",
+      "input": {
+        "files": {
+          "package.cfg": "[package]\npath=\"addons/a\"\ndir=\"\"\n"
+        }
+      },
+      "expect": {
+        "install_path": "addons/a",
+        "install_name": "a"
+      }
+    },
+    {
+      "name": "no path at all",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\nname=\"x\"\n"
+        }
+      },
+      "expect": {
+        "install_path": "",
+        "install_name": "",
+        "version": "",
+        "require": []
+      }
+    },
+    {
+      "name": "deps is the legacy require",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\ndeps=[\"u/old\"]\n"
+        }
+      },
+      "expect": {
+        "require": [
+          "u/old"
+        ]
+      }
+    },
+    {
+      "name": "an empty require still wins over deps",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\ndeps=[\"u/old\"]\nrequire=[\n]\n"
+        }
+      },
+      "expect": {
+        "require": []
+      }
+    },
+    {
+      "name": "require in a higher section wins over deps in a lower one",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\ndeps=[\"u/old\"]\n[addon]\nrequire=[\"u/new\"]\n"
+        }
+      },
+      "expect": {
+        "require": [
+          "u/new"
+        ]
+      }
+    },
+    {
+      "name": "quoted items keep commas, brackets and comment marks",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\nrequire=[\"u/r/release@v1:x[0];#.zip\", \"x,y\", \"z]\"]\n"
+        }
+      },
+      "expect": {
+        "require": [
+          "u/r/release@v1:x[0];#.zip",
+          "x,y",
+          "z]"
+        ]
+      }
+    },
+    {
+      "name": "comment lines inside an array",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\nrequire=[\n; \"u/skipped\"\n# \"u/also\"\n\"u/r\"\n] ; end\nversion=\"1\"\n"
+        }
+      },
+      "expect": {
+        "require": [
+          "u/r"
+        ],
+        "version": "1"
+      }
+    },
+    {
+      "name": "CRLF line endings",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\r\nversion=\"1.2.3\"\r\nrequire=[\r\n\"u/r\",\r\n]\r\n"
+        }
+      },
+      "expect": {
+        "version": "1.2.3",
+        "require": [
+          "u/r"
+        ]
+      }
+    },
+    {
+      "name": "a bare value reads as itself",
+      "input": {
+        "files": {
+          "plugin.cfg": "[plugin]\nversion=1.0.0\n"
+        }
+      },
+      "expect": {
+        "version": "1.0.0"
+      }
+    }
+  ]
+}

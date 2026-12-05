@@ -44,6 +44,77 @@ static func section(text:String) -> Dictionary:
 	return keys
 
 
+## The package values of cfg `text` (spec: package cfg): name, version, url, install_path (a non-empty
+## dir= wins over path=), install_name (its last segment) and require (legacy deps when require is
+## absent), strings unquoted.
+static func info(text:String) -> Dictionary:
+	var keys = section(text)
+	var install_path = unquote(keys.get("dir", ""))
+	if install_path == "":
+		install_path = unquote(keys.get("path", ""))
+	return {
+		"name": unquote(keys.get("name", "")),
+		"version": unquote(keys.get("version", "")),
+		"url": unquote(keys.get("url", "")),
+		"install_path": install_path,
+		"install_name": install_path.replace("\\", "/").rstrip("/").get_file(),
+		"require": parse_list(keys["require"] if keys.has("require") else keys.get("deps", "")),
+	}
+
+
+## info() for `dir`'s package cfg plus `file` (the one read) and `files` (every cfg found), or {}
+## when `dir` is not a package.
+static func dir_info(dir:String) -> Dictionary:
+	var path = find(dir)
+	if path == "":
+		return {}
+	var out = info(FileAccess.get_file_as_string(path))
+	out["file"] = path.get_file()
+	out["files"] = find_all(dir).map(func(p): return p.get_file())
+	return out
+
+
+## A Godot array literal's items, unquoted, honouring quotes so `,` or `]` inside a string stays in
+## it. Empty items are dropped; a value without brackets reads as a bare list.
+static func parse_list(raw:String) -> Array[String]:
+	raw = raw.strip_edges()
+	if raw.begins_with("[") and raw.ends_with("]"):
+		raw = raw.substr(1, raw.length() - 2)
+	var out:Array[String] = []
+	var cur = ""
+	var quote = ""
+	var i = 0
+	while i < raw.length():
+		var ch = raw[i]
+		if quote != "":
+			if ch == "\\" and i + 1 < raw.length():
+				cur += ch
+				i += 1
+				ch = raw[i]
+			elif ch == quote:
+				quote = ""
+		elif ch == '"' or ch == "'":
+			quote = ch
+		elif ch == ",":
+			var item = unquote(cur)
+			if item != "":
+				out.append(item)
+			cur = ""
+			i += 1
+			continue
+		cur += ch
+		i += 1
+	var last = unquote(cur)
+	if last != "":
+		out.append(last)
+	return out
+
+
+## `s` trimmed, with surrounding quote characters removed.
+static func unquote(s:String) -> String:
+	return s.strip_edges().lstrip("\"'").rstrip("\"'")
+
+
 ## The section a write of `key` belongs in: the first in SECTIONS already holding it, else
 ## DEFAULT_SECTION.
 static func key_section(text:String, key:String) -> String:
@@ -187,14 +258,61 @@ static func _key_lines(lines:PackedStringArray, key:String) -> Array:
 static func _sections(text:String) -> Dictionary:
 	var out = {}
 	var current = ""
-	for line in text.split("\n"):
-		line = line.strip_edges()
+	var lines = text.split("\n")
+	var i = 0
+	while i < lines.size():
+		var line = lines[i].strip_edges()
+		i += 1
 		if line.begins_with("["):
 			current = line.trim_prefix("[").trim_suffix("]").strip_edges()
 			continue
-		if not current in SECTIONS or line == "" or line.begins_with(";") or not "=" in line:
+		if not current in SECTIONS or line == "" or line.begins_with(";") or line.begins_with("#") or not "=" in line:
 			continue
 		if not out.has(current):
 			out[current] = {}
-		out[current][line.get_slice("=", 0).strip_edges()] = line.substr(line.find("=") + 1).strip_edges()
+		var value = line.substr(line.find("=") + 1).strip_edges()
+		if value.begins_with("["):
+			var scanned = _scan_array(value, lines, i)
+			value = scanned.value
+			i = scanned.next
+		out[current][line.get_slice("=", 0).strip_edges()] = value
 	return out
+
+
+## A Godot array literal starting at `first`, continued on lines[next...] until its brackets close,
+## with comments outside quotes dropped (spec: arrays). Returns {value, next}. An unclosed array
+## yields what was read.
+static func _scan_array(first:String, lines:PackedStringArray, next:int) -> Dictionary:
+	var out = ""
+	var depth = 0
+	var quote = ""
+	var text = first
+	while true:
+		var j = 0
+		while j < text.length():
+			var ch = text[j]
+			if quote != "":
+				if ch == "\\" and j + 1 < text.length():
+					out += ch + text[j + 1]
+					j += 2
+					continue
+				if ch == quote:
+					quote = ""
+			elif ch == '"' or ch == "'":
+				quote = ch
+			elif ch == ";" or ch == "#":
+				break
+			elif ch == "[":
+				depth += 1
+			elif ch == "]":
+				depth -= 1
+				if depth == 0:
+					return {"value": (out + ch).strip_edges(), "next": next}
+			out += ch
+			j += 1
+		if next >= lines.size():
+			return {"value": out.strip_edges(), "next": next}
+		out += "\n"
+		text = lines[next]
+		next += 1
+	return {}

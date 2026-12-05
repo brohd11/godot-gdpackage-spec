@@ -1,0 +1,359 @@
+{
+  "spec": "require",
+  "cases": [
+    {
+      "name": "owner/repo defaults to github",
+      "input": {
+        "spec": "brohd11/Godot-Script-Tabs",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "brohd11",
+        "repo": "Godot-Script-Tabs",
+        "kind": "source",
+        "tag": "",
+        "glob": "",
+        "repo_id": "github.com/brohd11/godot-script-tabs"
+      }
+    },
+    {
+      "name": "owner/repo@tag",
+      "input": {
+        "spec": "brohd11/Godot-Script-Tabs@v0.1.4",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "brohd11",
+        "repo": "Godot-Script-Tabs",
+        "kind": "source",
+        "tag": "v0.1.4",
+        "glob": "",
+        "repo_id": "github.com/brohd11/godot-script-tabs"
+      }
+    },
+    {
+      "name": "a dotted first segment is a host",
+      "input": {
+        "spec": "codeberg.org/u/Foo",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "codeberg.org",
+        "owner": "u",
+        "repo": "Foo",
+        "kind": "source",
+        "tag": "",
+        "glob": "",
+        "repo_id": "codeberg.org/u/foo"
+      }
+    },
+    {
+      "name": "host with a tag",
+      "input": {
+        "spec": "codeberg.org/u/Foo@1.2.3",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "codeberg.org",
+        "owner": "u",
+        "repo": "Foo",
+        "kind": "source",
+        "tag": "1.2.3",
+        "glob": "",
+        "repo_id": "codeberg.org/u/foo"
+      }
+    },
+    {
+      "name": "host with a marker",
+      "input": {
+        "spec": "codeberg.org/u/r/release@v2",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "codeberg.org",
+        "owner": "u",
+        "repo": "r",
+        "kind": "release",
+        "tag": "v2",
+        "glob": "",
+        "repo_id": "codeberg.org/u/r"
+      }
+    },
+    {
+      "name": "surrounding whitespace is ignored",
+      "input": {
+        "spec": "  u/r  ",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "source",
+        "tag": "",
+        "glob": "",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
+      "name": "/source is the default kind",
+      "input": {
+        "spec": "u/r/source@v1",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "source",
+        "tag": "v1",
+        "glob": "",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
+      "name": "/release",
+      "input": {
+        "spec": "u/r/release@v1.0.0",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "release",
+        "tag": "v1.0.0",
+        "glob": "",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
+      "name": "/release with a glob",
+      "input": {
+        "spec": "u/r/release@v1.0.0:*-linux.zip",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "release",
+        "tag": "v1.0.0",
+        "glob": "*-linux.zip",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
+      "name": "legacy clone: prefix is plain source",
+      "input": {
+        "spec": "clone:u/r@v1.0.0",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "source",
+        "tag": "v1.0.0",
+        "glob": "",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
+      "name": "@latest is carried as the reserved word",
+      "input": {
+        "spec": "u/r@latest",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "source",
+        "tag": "latest",
+        "glob": "",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
+      "name": "/release@latest",
+      "input": {
+        "spec": "u/r/release@latest",
+        "context": "declared"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "release",
+        "tag": "latest",
+        "glob": "",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
+      "name": "a typed /clone with a branch",
+      "input": {
+        "spec": "brohd11/Godot-Script-Tabs/clone@dev",
+        "context": "typed"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "brohd11",
+        "repo": "Godot-Script-Tabs",
+        "kind": "clone",
+        "tag": "dev",
+        "glob": "",
+        "repo_id": "github.com/brohd11/godot-script-tabs"
+      }
+    },
+    {
+      "name": "a typed /clone without a branch takes the remote default",
+      "input": {
+        "spec": "u/r/clone",
+        "context": "typed"
+      },
+      "expect": {
+        "host": "github.com",
+        "owner": "u",
+        "repo": "r",
+        "kind": "clone",
+        "tag": "",
+        "glob": "",
+        "repo_id": "github.com/u/r"
+      }
+    },
+    {
+      "name": "a declared require can't ask for a clone",
+      "input": {
+        "spec": "u/r/clone@dev",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "a clone can't ask for @latest",
+      "input": {
+        "spec": "u/r/clone@latest",
+        "context": "typed"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "a clone takes no glob",
+      "input": {
+        "spec": "u/r/clone@main:x.zip",
+        "context": "typed"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "a glob needs /release",
+      "input": {
+        "spec": "u/r@v1:x.zip",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "a glob needs a tag",
+      "input": {
+        "spec": "u/r/release@:x.zip",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "an empty glob",
+      "input": {
+        "spec": "u/r/release@v1:",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "unknown prefix",
+      "input": {
+        "spec": "submodule:u/r",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "bare clone: names no repo",
+      "input": {
+        "spec": "clone:",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "three segments without a dotted host",
+      "input": {
+        "spec": "a/b/c",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "single segment",
+      "input": {
+        "spec": "justaname",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "too many segments",
+      "input": {
+        "spec": "a/b/c/d",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "empty owner",
+      "input": {
+        "spec": "/repo",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "empty",
+      "input": {
+        "spec": "",
+        "context": "declared"
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    }
+  ]
+}
