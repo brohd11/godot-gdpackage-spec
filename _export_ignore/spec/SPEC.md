@@ -63,21 +63,70 @@ from the area's list below, never message text.
   `ParseTypedRequire`.
 - Errors: `invalid`.
 
-## 3. Release uploads (`fixtures/assets.json`, phase 3)
+## 3. Release uploads (`fixtures/assets.json`)
 
-- Only `.zip` uploads count. A host's generated source archive is not an upload.
-- `<name>-gdsh.zip` is a gdsh command build (gdpackage's command-only export). It is never picked
-  without a glob.
-- With no glob, a `/release` spec takes the single remaining upload. None left is `none`, several are
-  `ambiguous`. A source spec, or a release with no uploads at all, uses the generated archive.
-- With a glob, it matches every upload, gdsh builds included. A glob that matches nothing is an error
-  listing the uploads.
+Which download a require spec installs from a release. Inputs: the release's upload names, whether the
+host offers a generated source archive, and the spec.
 
-## 4. Archive layout and placement (`fixtures/layout.json`, phase 3)
+- Only `.zip` uploads count (case ignored). A host's generated source archive is not an upload.
+- `<name>-gdsh.zip` (case ignored) is a gdsh command build, gdpackage's command-only export. It is never
+  picked without a glob.
+- A source spec takes the generated archive. None is `no_source`.
+- A `/release` spec with no glob takes the single upload left after gdsh builds. None left is `none`,
+  several are `ambiguous`.
+- With a glob, it matches every upload, gdsh builds included. `*` matches any run of characters and `?`
+  one character; other glob syntax is unspecified. Nothing matching is `no_match`, several are `ambiguous`.
+- Implementations: GDScript `GDPackageSpec.Uploads.pick`, Go `PickUpload`.
+- Errors: `no_source`, `none`, `ambiguous`, `no_match`.
 
-A release zip (gdpackage's export) holds the package at its install path, `addons/<...>/<name>/`.
-Its own `vendor/` holds bundled copies, and `.export_lock.json` lists the repos it bundles. An optional
-single wrapper folder is ignored. Where a fetched tree installs is still decided three ways (see Open).
+## 4. Archive layout and placement (`fixtures/layout.json`)
+
+A release zip (gdpackage's export) holds the package at its install path, `addons/<...>/<name>/`. Its own
+`vendor/` holds bundled copies, and `.export_lock.json` lists the repos it bundles.
+
+Placement takes a fetched tree (an extracted zip or a tag's files) and says which folders install where.
+There are two modes:
+- **install** (gdaddon, `gdpackage install`): any zip, asset packs and bundles included. Everything found
+  installs.
+- **package** (gdpackage's dependency resolver, gdsh-pkg): exactly the repo's own package, or an error.
+
+Inputs: the relative file list and a cfg reader. Package mode also takes the repo id, and optionally a
+`root_default` for a root cfg with no install path. Install mode also takes a fallback `name` and an
+optional `pinned` path (the user's chosen install path). Both take `source_archive`: the tree is a host's
+generated source archive.
+
+0. **Clean.** Drop junk: anything under `__MACOSX/`, and `.DS_Store`, `Thumbs.db`, `desktop.ini`,
+   `ehthumbs.db`. Nothing left is `empty`.
+1. **Wrapper.** When every file sits in one top folder, strip it if the tree is a source archive, the
+   folder holds a cfg itself, no cfg sits anywhere inside it (an asset pack), or its name is
+   version-stamped (`(^|[-_.])v?\d+(\.\d+)+`, e.g. `MyPlugin-1.2.3`). Otherwise it is a layout level such
+   as `addons/` or `addon_lib/`, and stays. Only one folder is stripped. The **root name** is the
+   stripped folder's name when one was stripped from a tree that is not a source archive (it is the
+   author's own folder), else `name`.
+2. **Root cfg.** A cfg at the (unwrapped) root makes the whole tree the package. It installs at:
+   install mode `pinned`, else the cfg's install path, else `addons/<root name>`;
+   package mode the cfg's install path, else `root_default`, else `no_path`.
+3. **Candidates.** Under the shallowest `addons/` folder that isn't inside a cfg folder (an export's
+   `vendor/addons/` belongs to its package), each child is a candidate: a child with a cfg,
+   the top-level cfg folders inside a cfg-less child (a namespace level like `_lib/`), or a cfg-less
+   child with none inside (an asset pack), whole. With no `addons/` folder, or one with no child folders,
+   the candidates are the tree's top-level cfg folders. A cfg nested inside another cfg's folder
+   (`vendor/` included) belongs to that package and is never a candidate.
+4. **Choose.** A candidate's default destination is `addons/` plus its path below the `addons/`
+   folder, or below the root without one. Its cfg's install path overrides that.
+   - install mode: no candidates installs the whole tree at `pinned`, else `addons/<root name>`. One candidate
+     installs at `pinned`, else its destination. Several each install at their own destination; `pinned`
+     never collapses a bundle.
+   - package mode: the one cfg candidate whose `url=` repo id matches. Without a match, the single
+     candidate with a cfg, else the single candidate. Several matches, or several candidates and no match,
+     are `ambiguous`. No cfg anywhere and no candidate is `no_package`.
+
+An install path is the cfg's (section 1) with `res://` and a trailing `/` trimmed. An absolute path, or one
+with a `..` segment, counts as unset. Results are `{src, dest}`: `src` relative to the tree's root,
+wrapper included (`""` is the root), `dest` relative to `res://`. Several results come in `src` order.
+
+- Implementations: GDScript `GDPackageSpec.Layout.place`, Go `Place` / `PlaceDir`.
+- Errors: `empty`, `no_path`, `no_package`, `ambiguous`.
 
 ## 5. Valid release
 
@@ -106,9 +155,5 @@ Places where the implementations disagree today. Each is settled by adding a fix
 1. **Scalar comments.** Go (ini) drops a `; comment` after a scalar value. GDScript keeps it as part of the value.
 2. **ini extensions.** Go also reads triple-quoted and backtick values and backslash continuations. GDScript doesn't.
 3. **Malformed arrays.** Go fails with the key and line. GDScript reads what it can.
-4. **Placement.** There are three rules: gdaddon `resolveInstall` (any zip, asset packs too), gdpackage
-   `package_layout.gd` (a port of it that fails on a root cfg without `path`, and keeps only the bundle folder whose
-   `url` names the repo), and gdsh-pkg `PackageRoot` (the shallowest cfg, an error on ties).
-5. **Uploads.** Only gdaddon implements section 3. gdsh-pkg's index pins an asset by exact name.
-6. **Valid release.** gdpackage's release verify (compile and boot) and `gdsh-manifest check` each check
+4. **Valid release.** gdpackage's release verify (compile and boot) and `gdsh-manifest check` each check
    their own subset.

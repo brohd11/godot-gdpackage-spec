@@ -5,6 +5,8 @@ extends EditorScript
 
 const PackageCfg = preload("uid://ddo8w07hts45v") #! resolve GDPackageSpec.Cfg
 const RequireSpec = preload("uid://c8ab6cubarjx8") #! resolve GDPackageSpec.Require
+const Layout = preload("uid://bqy3lc16g483r") #! resolve GDPackageSpec.Layout
+const Uploads = preload("uid://d2suqh74xsti3") #! resolve GDPackageSpec.Uploads
 const FIXTURES = "res://addons/_lib/gdpackage/spec/_export_ignore/spec/fixtures"
 const ROOT = "user://gdpackage_spec_fixture_tests"
 
@@ -17,6 +19,8 @@ static func run_tests() -> Dictionary:
 	_passed = 0
 	_run_cfg()
 	_run_require()
+	_run_layout()
+	_run_assets()
 	var output:Array[String] = ["spec_fixtures: %d passed, %d failed" % [_passed, _failures.size()]]
 	for failure in _failures:
 		output.append("  FAIL  " + failure)
@@ -61,6 +65,36 @@ static func _run_require() -> void:
 			"glob": r.glob, "repo_id": r.repo_id()}
 		for key in c.expect:
 			_check("require: %s [%s]" % [c.name, key], got.get(key), c.expect[key])
+
+
+static func _run_layout() -> void:
+	for c in _cases("layout.json"):
+		var files:Dictionary = c.input.files
+		# The first cfg in NAMES order is the one read, as on disk.
+		var cfg_value = func(dir:String, key:String) -> String:
+			for nm in PackageCfg.NAMES:
+				var path = dir.path_join(nm) if dir != "" else nm
+				if files.has(path):
+					return PackageCfg.unquote(str(PackageCfg.section(files[path]).get(key, "")))
+			return ""
+		var got = Layout.place(files.keys(), cfg_value, c.input)
+		if c.expect.has("error"):
+			_check("layout: " + c.name, got.get("error", "placements %s" % JSON.stringify(got.get("placements"))), c.expect.error)
+		else:
+			_check("layout: " + c.name, got.get("placements", "error %s: %s" % [got.get("error"), got.get("message")]), c.expect.placements)
+
+
+static func _run_assets() -> void:
+	for c in _cases("assets.json"):
+		var req = RequireSpec.parse(c.input.spec)
+		if req == null:
+			_check("assets: " + c.name, "invalid spec", "a spec")
+			continue
+		var got = Uploads.pick(c.input.uploads, c.input.generated, req)
+		if c.expect.has("error"):
+			_check("assets: " + c.name, got.get("error", "pick %s" % got.get("pick")), c.expect.error)
+		else:
+			_check("assets: " + c.name, got.get("pick", "error %s" % got.get("error")), c.expect.pick)
 
 
 static func _cases(file_name:String) -> Array:

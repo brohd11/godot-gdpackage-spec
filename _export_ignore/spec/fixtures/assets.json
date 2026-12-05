@@ -1,0 +1,250 @@
+{
+  "spec": "assets",
+  "cases": [
+    {
+      "name": "a source spec takes the generated archive",
+      "input": {
+        "uploads": [
+          "a.zip"
+        ],
+        "generated": true,
+        "spec": "u/r@v1"
+      },
+      "expect": {
+        "pick": "@generated"
+      }
+    },
+    {
+      "name": "a source spec with no generated archive",
+      "input": {
+        "uploads": [
+          "a.zip"
+        ],
+        "generated": false,
+        "spec": "u/r@v1"
+      },
+      "expect": {
+        "error": "no_source"
+      }
+    },
+    {
+      "name": "/release takes the single upload",
+      "input": {
+        "uploads": [
+          "a.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1"
+      },
+      "expect": {
+        "pick": "a.zip"
+      }
+    },
+    {
+      "name": "/release with no uploads",
+      "input": {
+        "uploads": [],
+        "generated": true,
+        "spec": "u/r/release@v1"
+      },
+      "expect": {
+        "error": "none"
+      }
+    },
+    {
+      "name": "/release with several uploads",
+      "input": {
+        "uploads": [
+          "a.zip",
+          "a-backport.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1"
+      },
+      "expect": {
+        "error": "ambiguous"
+      }
+    },
+    {
+      "name": "only .zip uploads count",
+      "input": {
+        "uploads": [
+          "a.zip",
+          "a.zip.sha256",
+          "a.zip.sig",
+          "notes.txt",
+          "a.tar.gz"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1"
+      },
+      "expect": {
+        "pick": "a.zip"
+      }
+    },
+    {
+      "name": ".ZIP counts, case ignored",
+      "input": {
+        "uploads": [
+          "A.ZIP"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1"
+      },
+      "expect": {
+        "pick": "A.ZIP"
+      }
+    },
+    {
+      "name": "a gdsh build is skipped without a glob",
+      "input": {
+        "uploads": [
+          "namespace-0.8.3.zip",
+          "namespace-gdsh.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1"
+      },
+      "expect": {
+        "pick": "namespace-0.8.3.zip"
+      }
+    },
+    {
+      "name": "the gdsh suffix is matched in any case",
+      "input": {
+        "uploads": [
+          "p.zip",
+          "P-GDSH.ZIP"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1"
+      },
+      "expect": {
+        "pick": "p.zip"
+      }
+    },
+    {
+      "name": "only gdsh builds left",
+      "input": {
+        "uploads": [
+          "namespace-gdsh.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1"
+      },
+      "expect": {
+        "error": "none"
+      }
+    },
+    {
+      "name": "a glob may pick a gdsh build",
+      "input": {
+        "uploads": [
+          "namespace-0.8.3.zip",
+          "namespace-gdsh.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1:*-gdsh.zip"
+      },
+      "expect": {
+        "pick": "namespace-gdsh.zip"
+      }
+    },
+    {
+      "name": "a glob by exact name",
+      "input": {
+        "uploads": [
+          "p-linux.zip",
+          "p-windows.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1:p-linux.zip"
+      },
+      "expect": {
+        "pick": "p-linux.zip"
+      }
+    },
+    {
+      "name": "a glob with *",
+      "input": {
+        "uploads": [
+          "p-linux.zip",
+          "p-windows.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1:*-linux*"
+      },
+      "expect": {
+        "pick": "p-linux.zip"
+      }
+    },
+    {
+      "name": "a glob with ?",
+      "input": {
+        "uploads": [
+          "p-v1.zip",
+          "p-v22.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1:p-v?.zip"
+      },
+      "expect": {
+        "pick": "p-v1.zip"
+      }
+    },
+    {
+      "name": "a glob matching several",
+      "input": {
+        "uploads": [
+          "p-linux.zip",
+          "p-windows.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1:p-*.zip"
+      },
+      "expect": {
+        "error": "ambiguous"
+      }
+    },
+    {
+      "name": "a glob matching nothing",
+      "input": {
+        "uploads": [
+          "p-linux.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1:*.tar.gz"
+      },
+      "expect": {
+        "error": "no_match"
+      }
+    },
+    {
+      "name": "a glob is case-sensitive",
+      "input": {
+        "uploads": [
+          "P-Linux.zip"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1:p-linux.zip"
+      },
+      "expect": {
+        "error": "no_match"
+      }
+    },
+    {
+      "name": "a glob only sees .zip uploads",
+      "input": {
+        "uploads": [
+          "p.zip",
+          "p.zip.sha256"
+        ],
+        "generated": true,
+        "spec": "u/r/release@v1:p.zip*"
+      },
+      "expect": {
+        "pick": "p.zip"
+      }
+    }
+  ]
+}

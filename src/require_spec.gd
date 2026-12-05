@@ -70,6 +70,33 @@ static func repo_id_of(host_name:String, owner_name:String, repo_name:String) ->
 	return ("%s/%s/%s" % [host_name.trim_prefix("www."), owner_name, repo_name.trim_suffix(".git")]).to_lower()
 
 
+## A repo url's id (see repo_id_of), or "". scp-style remotes are accepted; a file:// url has no
+## host, so it is keyed under `local/` with its last two segments.
+static func repo_id_from_url(repo_url:String) -> String:
+	repo_url = repo_url.strip_edges()
+	var host_name = ""
+	var path = ""
+	if repo_url.begins_with("file://"):
+		host_name = "local"
+		path = repo_url.trim_prefix("file://")
+	elif "://" in repo_url:
+		var rest = repo_url.get_slice("://", 1)
+		host_name = rest.get_slice("/", 0)
+		path = rest.substr(host_name.length())
+	elif "@" in repo_url and ":" in repo_url:
+		host_name = repo_url.get_slice("@", 1).get_slice(":", 0)
+		path = repo_url.get_slice(":", 1)
+	else:
+		return ""
+	host_name = host_name.get_slice("@", host_name.get_slice_count("@") - 1)
+	var parts = Array(path.lstrip("/").rstrip("/").split("/", false))
+	if parts.size() < 2:
+		return ""
+	if host_name == "local":
+		parts = parts.slice(parts.size() - 2)
+	return repo_id_of(host_name, parts[0], parts[1])
+
+
 func url() -> String:
 	return "https://%s/%s/%s" % [host, owner, repo]
 

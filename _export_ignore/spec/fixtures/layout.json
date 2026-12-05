@@ -1,0 +1,890 @@
+{
+  "spec": "layout",
+  "cases": [
+    {
+      "name": "package: root cfg path=",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "plugin.cfg": "[plugin]\npath=\"addons/_lib/brohd\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/_lib/brohd"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: root cfg dir= wins over path=",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "plugin.cfg": "[plugin]\ndir=\"addons/x\"\npath=\"addons/y\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/x"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: res:// and a trailing / are trimmed",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "plugin.cfg": "[plugin]\npath=\"res://addons/z/\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: root cfg with no install path",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "plugin.cfg": "[plugin]\nname=\"x\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "error": "no_path"
+      }
+    },
+    {
+      "name": "package: root_default stands in for a missing install path",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "plugin.cfg": "[plugin]\nname=\"x\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        },
+        "root_default": "addons/t"
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/t"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: an escaping install path counts as unset",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "plugin.cfg": "[plugin]\npath=\"../outside\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "error": "no_path"
+      }
+    },
+    {
+      "name": "package: an absolute install path counts as unset",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "plugin.cfg": "[plugin]\npath=\"/abs/x\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "error": "no_path"
+      }
+    },
+    {
+      "name": "package: a whole project with the addon under a namespace folder",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "project.godot": "",
+          "README.md": "",
+          "tests/main_test.gd": "",
+          "addons/addon_lib/yaml_parser/version.cfg": "[plugin]\nurl=\"https://github.com/brohd11/Godot-YAML-Parser.git\"\n",
+          "addons/addon_lib/yaml_parser/yaml.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/addon_lib/yaml_parser",
+            "dest": "addons/addon_lib/yaml_parser"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a version-stamped wrapper is stripped, junk dropped",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "yaml-parser-2.1.0/": "",
+          "__MACOSX/._yaml-parser-2.1.0": "",
+          "yaml-parser-2.1.0/.DS_Store": "",
+          "yaml-parser-2.1.0/addon_lib/yaml_parser/yaml.gd": "",
+          "yaml-parser-2.1.0/addon_lib/yaml_parser/version.cfg": "[plugin]\nurl=\"https://github.com/brohd11/Godot-YAML-Parser.git\"\n",
+          "__MACOSX/yaml-parser-2.1.0/addon_lib/yaml_parser/._version.cfg": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "yaml-parser-2.1.0/addon_lib/yaml_parser",
+            "dest": "addons/addon_lib/yaml_parser"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: no wrapper when a file sits at the root",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addon_lib/yaml_parser/yaml.gd": "",
+          "addon_lib/yaml_parser/version.cfg": "[plugin]\nname=\"y\"\n",
+          "LICENSE": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addon_lib/yaml_parser",
+            "dest": "addons/addon_lib/yaml_parser"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a single plain layout folder is not a wrapper",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addon_lib/yaml_parser/yaml.gd": "",
+          "addon_lib/yaml_parser/version.cfg": "[plugin]\nname=\"y\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addon_lib/yaml_parser",
+            "dest": "addons/addon_lib/yaml_parser"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a single addons/ folder is not a wrapper",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addons/yaml/plugin.cfg": "[plugin]\nurl=\"https://github.com/brohd11/Godot-YAML-Parser.git\"\n",
+          "addons/yaml/y.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/yaml",
+            "dest": "addons/yaml"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: namespace levels without a cfg are descended",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "project.godot": "",
+          "addons/_lib/gdsh_lib/utils/version.cfg": "[plugin]\nname=\"u\"\n",
+          "addons/_lib/gdsh_lib/utils/u.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/_lib/gdsh_lib/utils",
+            "dest": "addons/_lib/gdsh_lib/utils"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a nested cfg rides along with its parent",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addons/outer/plugin.cfg": "[plugin]\nname=\"o\"\n",
+          "addons/outer/inner/plugin.cfg": "[plugin]\nname=\"i\"\n",
+          "addons/outer/a.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/outer",
+            "dest": "addons/outer"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a bundle: url= picks the repo's folder",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "project.godot": "",
+          "addons/gut/plugin.cfg": "[plugin]\nurl=\"https://github.com/bitwes/Gut\"\n",
+          "addons/yaml/plugin.cfg": "[plugin]\nurl=\"https://github.com/brohd11/Godot-YAML-Parser.git\"\n",
+          "addons/yaml/y.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/yaml",
+            "dest": "addons/yaml"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a bundle with no url= match",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "project.godot": "",
+          "addons/gut/plugin.cfg": "[plugin]\nname=\"g\"\n",
+          "addons/yaml/plugin.cfg": "[plugin]\nname=\"y\"\n"
+        }
+      },
+      "expect": {
+        "error": "ambiguous"
+      }
+    },
+    {
+      "name": "package: a bundle where two folders name the repo",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addons/a/plugin.cfg": "[plugin]\nurl=\"https://github.com/brohd11/Godot-YAML-Parser.git\"\n",
+          "addons/b/plugin.cfg": "[plugin]\nurl=\"https://github.com/brohd11/Godot-YAML-Parser.git\"\n"
+        }
+      },
+      "expect": {
+        "error": "ambiguous"
+      }
+    },
+    {
+      "name": "package: one cfg beside an asset folder",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addons/icons/a.svg": "",
+          "addons/p/plugin.cfg": "[plugin]\nname=\"p\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/p",
+            "dest": "addons/p"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: addon.cfg marks a package too",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addons/icons/a.svg": "",
+          "addons/p/addon.cfg": "[plugin]\nname=\"p\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/p",
+            "dest": "addons/p"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a lone asset pack under addons/",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addons/icons/a.svg": "",
+          "README.md": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/icons",
+            "dest": "addons/icons"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: two packages side by side, no url=",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "a/one/package.cfg": "",
+          "a/two/package.cfg": ""
+        }
+      },
+      "expect": {
+        "error": "ambiguous"
+      }
+    },
+    {
+      "name": "package: no cfg and no addons/ folder",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "README.md": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "error": "no_package"
+      }
+    },
+    {
+      "name": "package: only junk",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "__MACOSX/._x": "",
+          ".DS_Store": ""
+        }
+      },
+      "expect": {
+        "error": "empty"
+      }
+    },
+    {
+      "name": "package: an export: vendor/ copies belong to the package",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-namespace",
+        "files": {
+          "addons/namespace/plugin.cfg": "[plugin]\npath=\"addons/namespace\"\nurl=\"https://github.com/brohd11/Godot-Namespace.git\"\n",
+          "addons/namespace/plugin.gd": "",
+          "addons/namespace/vendor/addons/_lib/util_r/plugin.cfg": "[plugin]\npath=\"addons/_lib/util_r\"\n",
+          "addons/namespace/vendor/addons/_lib/util_r/u.gd": "",
+          "addons/namespace/.export_lock.json": "{}"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/namespace",
+            "dest": "addons/namespace"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a gdsh build",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-namespace",
+        "files": {
+          "addons/namespace/plugin.cfg": "[plugin]\npath=\"addons/namespace\"\nurl=\"https://github.com/brohd11/Godot-Namespace.git\"\n",
+          "addons/namespace/LICENSE": "",
+          "addons/namespace/cmd/.gdignore": "",
+          "addons/namespace/cmd/manifest.gd": "",
+          "addons/namespace/README.md": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/namespace",
+            "dest": "addons/namespace"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a source archive's wrapper is stripped",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-namespace",
+        "files": {
+          "Godot-Namespace-8c1f2e/plugin.cfg": "[plugin]\npath=\"addons/namespace\"\nurl=\"https://github.com/brohd11/Godot-Namespace.git\"\n",
+          "Godot-Namespace-8c1f2e/plugin.gd": ""
+        },
+        "source_archive": true
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "Godot-Namespace-8c1f2e",
+            "dest": "addons/namespace"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a source archive with the package under addons/",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "repo-abc/project.godot": "",
+          "repo-abc/addons/yaml/plugin.cfg": "[plugin]\nurl=\"https://github.com/brohd11/Godot-YAML-Parser.git\"\n",
+          "repo-abc/addons/yaml/y.gd": ""
+        },
+        "source_archive": true
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "repo-abc/addons/yaml",
+            "dest": "addons/yaml"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a version-stamped wrapper around a plain folder",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "MyPlugin-1.2.3/my_plugin/plugin.cfg": "[plugin]\nname=\"m\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "MyPlugin-1.2.3/my_plugin",
+            "dest": "addons/my_plugin"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: a candidate's cfg install path overrides addons/<rel>",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "addons/yaml/plugin.cfg": "[plugin]\nurl=\"https://github.com/brohd11/Godot-YAML-Parser.git\"\npath=\"addons/_lib/yaml\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/yaml",
+            "dest": "addons/_lib/yaml"
+          }
+        ]
+      }
+    },
+    {
+      "name": "package: an addons/ inside a package's vendor/ doesn't count",
+      "input": {
+        "mode": "package",
+        "repo_id": "github.com/brohd11/godot-yaml-parser",
+        "files": {
+          "_lib/gdsh_lib/level/package.cfg": "[plugin]\npath=\"addons/_lib/gdsh_lib/level\"\n",
+          "_lib/gdsh_lib/level/cmd/manifest.gd": "",
+          "_lib/gdsh_lib/level/vendor/addons/_lib/util_r/package.cfg": "[plugin]\npath=\"addons/_lib/util_r\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "_lib/gdsh_lib/level",
+            "dest": "addons/_lib/gdsh_lib/level"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: the wrapper is the package: its name is the root name",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "script_tabs/plugin.cfg": "[plugin]\nname=\"Tabs\"\n",
+          "script_tabs/a.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "script_tabs",
+            "dest": "addons/script_tabs"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: a source archive's wrapper name is synthetic",
+      "input": {
+        "mode": "install",
+        "name": "script_tabs",
+        "files": {
+          "Godot-Script-Tabs-1.0/plugin.cfg": "[plugin]\nname=\"Tabs\"\n"
+        },
+        "source_archive": true
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "Godot-Script-Tabs-1.0",
+            "dest": "addons/script_tabs"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: root cfg: the pin wins over path=",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "plugin.cfg": "[plugin]\npath=\"addons/x\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        },
+        "pinned": "addons/custom"
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/custom"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: root cfg: path= without a pin",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "plugin.cfg": "[plugin]\npath=\"addons/x\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/x"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: root cfg: neither falls back to addons/<name>",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "plugin.cfg": "[plugin]\nname=\"x\"\n",
+          "plugin.gd": "",
+          "src/a.gd": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/slug"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: a bundle installs every folder",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "project.godot": "",
+          "addons/gut/plugin.cfg": "[plugin]\nname=\"g\"\n",
+          "addons/yaml/plugin.cfg": "[plugin]\nname=\"y\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/gut",
+            "dest": "addons/gut"
+          },
+          {
+            "src": "addons/yaml",
+            "dest": "addons/yaml"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: a pin never collapses a bundle",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "addons/gut/plugin.cfg": "[plugin]\nname=\"g\"\n",
+          "addons/yaml/plugin.cfg": "[plugin]\npath=\"addons/_lib/yaml\"\n"
+        },
+        "pinned": "addons/custom"
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/gut",
+            "dest": "addons/gut"
+          },
+          {
+            "src": "addons/yaml",
+            "dest": "addons/_lib/yaml"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: a single folder takes the pin",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "addons/yaml/plugin.cfg": "[plugin]\npath=\"addons/_lib/yaml\"\n"
+        },
+        "pinned": "addons/custom"
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/yaml",
+            "dest": "addons/custom"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: an asset pack zip installs under its folder name",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "icons/a.png": "",
+          "icons/b.png": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "icons",
+            "dest": "addons/icons"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: loose files install under the name",
+      "input": {
+        "mode": "install",
+        "name": "pack",
+        "files": {
+          "a.png": "",
+          "b.png": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/pack"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: loose files take the pin",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "a.png": "",
+          "b.png": ""
+        },
+        "pinned": "addons/art"
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "",
+            "dest": "addons/art"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: several packages under a namespace level",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "addons/_lib/a/package.cfg": "[plugin]\nname=\"a\"\n",
+          "addons/_lib/b/package.cfg": "[plugin]\nname=\"b\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/_lib/a",
+            "dest": "addons/_lib/a"
+          },
+          {
+            "src": "addons/_lib/b",
+            "dest": "addons/_lib/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: an asset folder beside a plugin both install",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "addons/icons/a.svg": "",
+          "addons/p/plugin.cfg": "[plugin]\nname=\"p\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/icons",
+            "dest": "addons/icons"
+          },
+          {
+            "src": "addons/p",
+            "dest": "addons/p"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: an export installs only its package",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "addons/namespace/plugin.cfg": "[plugin]\npath=\"addons/namespace\"\n",
+          "addons/namespace/vendor/addons/_lib/util_r/plugin.cfg": "[plugin]\npath=\"addons/_lib/util_r\"\n"
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addons/namespace",
+            "dest": "addons/namespace"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: packages without addons/ keep their layout level",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "addon_lib/a/plugin.cfg": "[plugin]\nname=\"a\"\n",
+          "addon_lib/b/plugin.cfg": "[plugin]\nname=\"b\"\n",
+          "README.md": ""
+        }
+      },
+      "expect": {
+        "placements": [
+          {
+            "src": "addon_lib/a",
+            "dest": "addons/addon_lib/a"
+          },
+          {
+            "src": "addon_lib/b",
+            "dest": "addons/addon_lib/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "install: only junk",
+      "input": {
+        "mode": "install",
+        "name": "slug",
+        "files": {
+          "__MACOSX/._x": ""
+        }
+      },
+      "expect": {
+        "error": "empty"
+      }
+    }
+  ]
+}
