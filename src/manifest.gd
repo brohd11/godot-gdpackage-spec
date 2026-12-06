@@ -12,6 +12,8 @@ const MAX_DEPTH = 5
 const PROJECT_ROOT_KEY = "project_root"
 const DEFAULT_INDENT = "    "
 const ERR_NAME_TAKEN = "name_taken"
+const KIND_CLONE = "clone"
+const KIND_LINE = "kind: clone"
 
 
 ## The manifest under `dir` (an absolute or res:// dir), or "". gdaddon's walk: names in sorted order,
@@ -75,9 +77,11 @@ static func entries(text:String) -> Array:
 
 
 ## The text with `rec` recorded: {text, key}, or {error, message}. rec = {url, path, version, tag,
-## name, dependency}. An entry whose url names the same repo is updated in place (its key, name and
-## other fields kept); otherwise a new entry keyed by the repo id is appended.
+## name, dependency, kind}; kind "clone" records a checkout, anything else a package. An entry whose
+## url names the same repo is updated in place (its key, name and other fields kept); otherwise a new
+## entry keyed by the repo id is appended.
 static func record(text:String, rec:Dictionary) -> Dictionary:
+	var clone = rec.get("kind", "") == KIND_CLONE
 	var repo_id = RequireSpec.repo_id_from_url(str(rec.get("url", "")))
 	var found = {}
 	for e in entries(text):
@@ -97,13 +101,17 @@ static func record(text:String, rec:Dictionary) -> Dictionary:
 			continue
 		indent = field.indent
 		seen[field.key] = true
-		if field.key in ["kind", "commit"]:
-			drop.append(i) # an install is neither a checkout nor a commit pin
+		if field.key == "kind" and clone:
+			lines[i] = indent + KIND_LINE
+		elif field.key in ["kind", "commit"]:
+			drop.append(i) # a package install is neither a checkout nor a commit pin
 		elif field.key in ["url", "path", "version", "tag"] and str(rec.get(field.key, "")) != "":
 			lines[i] = _render(indent, field.key, str(rec[field.key]))
 	for j in range(drop.size() - 1, -1, -1):
 		lines.remove_at(drop[j])
 	var inserts = []
+	if clone and not seen.has("kind"):
+		inserts.append(indent + KIND_LINE) # gdaddon's SetKind puts a new kind first
 	for key in ["url", "path", "version", "tag"]:
 		if not seen.has(key) and str(rec.get(key, "")) != "":
 			inserts.append(_render(indent, key, str(rec[key])))
@@ -123,6 +131,8 @@ static func _append(text:String, rec:Dictionary, key:String) -> Dictionary:
 	var out = text.rstrip("\n")
 	out = (out + "\n\n") if out.strip_edges() != "" else ""
 	out += key + ":\n"
+	if rec.get("kind", "") == KIND_CLONE:
+		out += DEFAULT_INDENT + KIND_LINE + "\n"
 	for field in ["url", "path", "name", "version", "tag"]:
 		if str(rec.get(field, "")) != "":
 			out += _render(DEFAULT_INDENT, field, str(rec[field])) + "\n"

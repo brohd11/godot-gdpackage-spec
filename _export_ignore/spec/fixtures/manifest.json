@@ -187,6 +187,60 @@
       "expect": {
         "text": "NS:\n  url: https://github.com/brohd11/godot-namespace/releases/download/v0.8.3/namespace-0.8.3.zip\n  path: addons/namespace\n  version: \"0.8.3\"\n  tag: \"v0.8.3\"\n  name: \"Namespace\""
       }
+    },
+    {
+      "name": "a new clone entry: kind first, the branch as its tag",
+      "input": {
+        "text": "",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-gdsh-lib-tree.git",
+          "path": "addons/_lib/gdsh_lib/tree",
+          "version": "0.1.0",
+          "tag": "main",
+          "name": "gdsh-lib-tree",
+          "dependency": false,
+          "kind": "clone"
+        }
+      },
+      "expect": {
+        "text": "github.com/brohd11/godot-gdsh-lib-tree:\n    kind: clone\n    url: https://github.com/brohd11/godot-gdsh-lib-tree.git\n    path: addons/_lib/gdsh_lib/tree\n    name: \"gdsh-lib-tree\"\n    version: \"0.1.0\"\n    tag: \"main\"\n"
+      }
+    },
+    {
+      "name": "a clone over a package entry: url and tag rewritten, kind and name added first, commit dropped",
+      "input": {
+        "text": "tree:\n    url: https://github.com/brohd11/godot-gdsh-lib-tree/archive/refs/tags/v0.1.0.zip\n    path: addons/_lib/gdsh_lib/tree\n    version: \"0.1.0\"\n    tag: \"v0.1.0\"\n    commit: \"abc123\"\n",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-gdsh-lib-tree.git",
+          "path": "addons/_lib/gdsh_lib/tree",
+          "version": "0.1.0",
+          "tag": "main",
+          "name": "gdsh-lib-tree",
+          "dependency": false,
+          "kind": "clone"
+        }
+      },
+      "expect": {
+        "text": "tree:\n    kind: clone\n    name: \"gdsh-lib-tree\"\n    url: https://github.com/brohd11/godot-gdsh-lib-tree.git\n    path: addons/_lib/gdsh_lib/tree\n    version: \"0.1.0\"\n    tag: \"main\"\n"
+      }
+    },
+    {
+      "name": "a clone over a clone entry: its kind line kept in place, not repeated",
+      "input": {
+        "text": "tree:\n  name: \"gdsh-lib-tree\"\n  tag: \"dev\"\n  kind: clone\n  url: https://github.com/brohd11/godot-gdsh-lib-tree.git\n  path: addons/_lib/gdsh_lib/tree\n",
+        "rec": {
+          "url": "https://github.com/brohd11/godot-gdsh-lib-tree.git",
+          "path": "addons/_lib/gdsh_lib/tree",
+          "version": "0.2.0",
+          "tag": "main",
+          "name": "gdsh-lib-tree",
+          "dependency": false,
+          "kind": "clone"
+        }
+      },
+      "expect": {
+        "text": "tree:\n  version: \"0.2.0\"\n  name: \"gdsh-lib-tree\"\n  tag: \"main\"\n  kind: clone\n  url: https://github.com/brohd11/godot-gdsh-lib-tree.git\n  path: addons/_lib/gdsh_lib/tree\n"
+      }
     }
   ]
 }

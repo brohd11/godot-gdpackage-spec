@@ -196,6 +196,16 @@ static func _top_cfg_dirs(cfg_dirs:Dictionary, under:String) -> Array[String]:
 	return out
 
 
+## Where a /clone checkout installs (SPEC.md section 4, Clone): `pinned`, else the root cfg's install
+## path, else addons/<name>. cfg_value(dir, key) reads the checkout's root cfg ("" before it is cloned).
+static func clone_dest(cfg_value:Callable, opts:Dictionary) -> String:
+	var pinned = _clean_path(str(opts.get("pinned", "")))
+	if pinned != "":
+		return pinned
+	var declared = _install_path(cfg_value, "")
+	return declared if declared != "" else "addons/" + str(opts.get("name", ""))
+
+
 ## The cfg's install path (a non-empty dir= wins over path=), or "" when unset or unsafe.
 static func _install_path(cfg_value:Callable, dir:String) -> String:
 	var value = String(cfg_value.call(dir, "dir")).strip_edges()

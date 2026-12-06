@@ -128,6 +128,12 @@ wrapper included (`""` is the root), `dest` relative to `res://`. Several result
 - Implementations: GDScript `GDPackageSpec.Layout.place`, Go `Place` / `PlaceDir`.
 - Errors: `empty`, `no_path`, `no_package`, `ambiguous`.
 
+**Clone.** A `/clone` spec (section 2) installs a `git clone` of the repo's `https://<repo id>.git` at
+the branch (the remote's default without `@ref`), `.git` kept. The checkout is the whole repo: no
+wrapper, no candidates. It installs at `pinned`, else the root cfg's install path (read once cloned),
+else `addons/<repo>`. A git checkout already there is left alone and the install is skipped: it is
+updated with git. Any other folder there is replaced.
+
 ## 5. Valid release
 
 A release `vX` is valid when:
@@ -183,7 +189,9 @@ Installers record what they install in gdaddon's `addon_manifest.yml`, so either
   - `path` (relative to the project root), `version` (the installed cfg's), `tag`.
   - `name`: the cfg's display name, only when the entry has none.
   - `is_dependency: true` on a new entry installed as another package's dependency.
-  - `kind` and `commit` lines are removed: an install is neither a checkout nor a commit pin.
+  - `kind` and `commit` lines are removed: a package install is neither a checkout nor a commit pin.
+  - A clone (section 4) records `url` as `https://<repo id>.git`, `tag` as the branch it checked out, and
+    `kind: clone` (bare; a new one goes after the key line). Its `commit` line is removed too.
 - **Rendering.** `version`, `tag` and `name` are double-quoted (`name` with `\` and `"` escaped); `url` and
   `path` are bare. A new field goes after the key line with the entry's indent (4 spaces by default).
   Every other line is left as it was.
